@@ -9,4 +9,4 @@ const firebaseConfig = {
   messagingSenderId: "323734068527",
   appId: "1:323734068527:web:d66921a6d3fbf4234755da"
 };
-const OWNER_UID = "PASTE_OWNER_UID_HERE"; // Never publish an admin password or private key here.
+const OWNER_UID = "0BhZZ7gcwwfZbkXyZTjhqMeMRIl2"; // Never publish an admin password or private key here.
