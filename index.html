@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>DataHub GH — Discover trusted data providers</title>
+  <meta name="description" content="Discover and compare independent mobile data providers in one place.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" id="brandHome"><span class="brand-mark">D</span><span>DataHub <b>GH</b></span></a>
+    <nav class="public-nav">
+      <a href="#directory">Explore providers</a><a href="#how">How it works</a>
+    </nav>
+    <div class="top-actions" id="topActions">
+      <button class="btn btn-quiet" id="loginOpen">Log in</button>
+      <button class="btn btn-primary" id="signupOpen">Join DataHub</button>
+    </div>
+  </header>
+
+  <main id="publicPage">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> GHANA'S DATA PROVIDER DIRECTORY</div>
+        <h1>Find your next<br><span>data provider.</span></h1>
+        <p>Discover independent websites selling mobile data. Compare providers, explore their offers and visit the seller directly.</p>
+        <div class="hero-actions"><a class="btn btn-primary btn-large" href="#directory">Explore providers <span>↗</span></a><button class="btn btn-outline btn-large" id="heroSeller">List your website</button></div>
+        <div class="hero-note">DataHub GH is a directory — purchases happen directly with each listed provider.</div>
+      </div>
+      <div class="hero-card">
+        <div class="card-top"><span>PROVIDER DISCOVERY</span><span class="live-dot">● LIVE DIRECTORY</span></div>
+        <div class="fake-search">⌕ <span>Search data providers...</span></div>
+        <div class="provider-preview"><div class="provider-icon purple">M</div><div><b>MTN Data Offers</b><small>Mobile data · Ghana</small></div><span class="verified">APPROVED</span></div>
+        <div class="provider-preview"><div class="provider-icon cyan">D</div><div><b>Multi-network bundles</b><small>Multiple networks · Ghana</small></div><span class="verified">APPROVED</span></div>
+        <div class="preview-foot">Only owner-approved listings appear in the public directory.</div>
+      </div>
+    </section>
+
+    <section class="stats-row">
+      <div><b>One directory</b><span>Many independent providers</span></div>
+      <div><b>Compare clearly</b><span>Networks, descriptions and links</span></div>
+      <div><b>Buy directly</b><span>Transactions happen on seller websites</span></div>
+    </section>
+
+    <section class="section" id="directory">
+      <div class="section-heading"><div><div class="eyebrow">DISCOVER</div><h2>Explore data providers</h2><p>Browse approved websites and visit the provider you choose.</p></div><div class="directory-tools"><input id="publicSearch" placeholder="Search name or network"><select id="publicNetwork"><option value="">All networks</option><option>MTN</option><option>Telecel</option><option>AT</option><option>Multiple</option></select></div></div>
+      <div id="publicListings" class="listing-grid"><div class="empty-state">Loading approved providers…</div></div>
+    </section>
+
+    <section class="section how-section" id="how">
+      <div class="eyebrow">SIMPLE BY DESIGN</div><h2>How DataHub GH works</h2>
+      <div class="how-grid">
+        <article><span>01</span><h3>Discover</h3><p>Search approved provider websites and compare their listed information.</p></article>
+        <article><span>02</span><h3>Choose</h3><p>Review the networks and details provided by each independent seller.</p></article>
+        <article><span>03</span><h3>Visit directly</h3><p>Open the seller's website and complete any purchase with that seller.</p></article>
+      </div>
+      <div class="notice">DataHub GH does not sell mobile data, collect customer data payments, or guarantee third-party seller transactions. Always check a provider's details before paying them.</div>
+    </section>
+    <footer><a class="brand" href="#"><span class="brand-mark">D</span><span>DataHub <b>GH</b></span></a><span>Discover providers. Choose with confidence.</span><a href="mailto:bentilchris54@gmail.com">Contact support</a></footer>
+  </main>
+
+  <main id="appPage" class="app-shell hidden">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">D</span><span>DataHub <b>GH</b></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <nav id="sideNav"></nav>
+      <div class="side-bottom"><div class="user-mini"><div class="avatar" id="sideAvatar">D</div><div><b id="sideName">Account</b><small id="sideRole">Member</small></div></div><button class="btn btn-quiet full" id="logoutBtn">↪ Sign out</button></div>
+    </aside>
+    <section class="workspace">
+      <header class="workspace-top"><div><div class="eyebrow" id="roleEyebrow">YOUR WORKSPACE</div><h1 id="pageTitle">Overview</h1></div><div class="top-user"><span id="topEmail"></span><div class="avatar" id="topAvatar">D</div></div></header>
+      <div id="workspaceContent"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal">
+      <button class="modal-close" id="authClose">×</button>
+      <div class="eyebrow">WELCOME TO DATAHUB GH</div><h2 id="authTitle">Create your account</h2><p id="authSubtitle">Choose how you want to use the directory.</p>
+      <form id="authForm">
+        <label id="nameLabel">Full name<input id="authName" autocomplete="name" placeholder="Your name"></label>
+        <label>Email address<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label>Password<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></label>
+        <label id="roleLabel">I am joining as<select id="authRole"><option value="customer">Customer — discover providers</option><option value="seller">Seller — list my website</option></select></label>
+        <button class="btn btn-primary full" id="authSubmit" type="submit">Create account</button>
+      </form>
+      <div class="auth-switch"><span id="switchText">Already have an account?</span> <button id="authSwitch" class="text-button">Log in</button></div>
+      <p class="form-message" id="authMessage"></p>
+    </div>
+  </div>
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
