@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b16"><title>DataHub GH — Discover trusted data providers</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="noise"></div>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brandmark">D</span><span>DATAHUB<span class="accent"> GH</span><small>THE DATA PROVIDER NETWORK</small></span></a>
+  <nav id="publicNav"><a href="#directory">Explore</a><a href="#how">How it works</a><a href="#seller">For sellers</a></nav>
+  <div class="top-actions"><button class="btn ghost" id="loginOpen">Log in</button><button class="btn primary" id="signupOpen">Get started <span>↗</span></button></div>
+  <button class="mobile-menu" id="mobileMenu">☰</button>
+</header>
+
+<main id="landing">
+<section class="hero">
+ <div class="hero-copy">
+  <div class="eyebrow"><i></i> THE GLOBAL DATA MARKETPLACE</div>
+  <h1>Find your next<br><span class="gradient">data connection.</span></h1>
+  <p>Discover data providers around the world. Compare approved listings, connect with sellers and visit their websites to complete your purchase.</p>
+  <div class="hero-actions"><a class="btn primary large" href="#directory">Explore providers <span>↗</span></a><button class="btn outline large" id="heroSeller">List your website</button></div>
+  <div class="hero-proof"><span>✦ Curated provider directory</span><span>✦ Global discovery</span><span>✦ Human-reviewed listings</span></div>
+ </div>
+ <div class="hero-visual">
+  <div class="orbit orbit1"></div><div class="orbit orbit2"></div>
+  <div class="glow-card"><div class="card-top"><span class="live-dot"></span> NETWORK OVERVIEW <span class="tiny-tag">GLOBAL</span></div>
+   <div class="network-number">DATA<span>HUB</span></div><div class="network-sub">One network. Many providers.</div>
+   <div class="mini-stats"><div><b>Worldwide</b><small>Discovery</small></div><div><b>Reviewed</b><small>Submissions</small></div></div>
+   <div class="wave-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div><div class="float-chip chip-a">✦ Seller applications reviewed</div><div class="float-chip chip-b">↗ Visit provider websites</div>
+ </div>
+</section>
+<section class="ticker"><span>DISCOVER</span> ✦ <span>CONNECT</span> ✦ <span>COMPARE</span> ✦ <span>GO GLOBAL</span> ✦ <span>DISCOVER</span> ✦ <span>CONNECT</span></section>
+<section class="section" id="directory">
+ <div class="section-head"><div><div class="eyebrow">EXPLORE THE NETWORK</div><h2>Discover providers</h2><p>Only listings approved by the DataHub team appear here.</p></div><div class="directory-count" id="listingCount">Loading listings…</div></div>
+ <div class="search-row"><input id="searchInput" placeholder="Search providers, services or countries…"><select id="countryFilter"><option value="">All countries</option></select><select id="categoryFilter"><option value="">All categories</option><option>Mobile Data</option><option>Internet & Telecom</option><option>Digital Services</option><option>Other</option></select></div>
+ <div id="directoryGrid" class="provider-grid"><div class="empty-state">Connect Firebase to load approved providers.</div></div>
+</section>
+<section class="section split-section" id="how"><div><div class="eyebrow">SIMPLE BY DESIGN</div><h2>Discover. Verify.<br><span class="gradient">Connect directly.</span></h2></div><div class="steps"><article><b>01</b><div><h3>Explore providers</h3><p>Search listings by service, category and country.</p></div></article><article><b>02</b><div><h3>Review the details</h3><p>Check the provider information and visit its website.</p></div></article><article><b>03</b><div><h3>Complete your purchase</h3><p>Purchases happen on the provider's own website. DataHub GH does not collect the seller's product payment.</p></div></article></div></section>
+<section class="seller-banner" id="seller"><div><div class="eyebrow">GROW YOUR REACH</div><h2>Are you a data provider?</h2><p>Submit your website for review and reach customers across the world.</p></div><button class="btn primary large" id="sellerApply">Apply to become a seller ↗</button></section>
+<footer><div class="brand"><span class="brandmark">D</span><span>DATAHUB<span class="accent"> GH</span><small>THE DATA PROVIDER NETWORK</small></span></div><span>© <span id="year"></span> DataHub GH. Use providers responsibly.</span><a href="mailto:bentilchris54@gmail.com">Contact support</a></footer>
+</main>
+
+<div id="appShell" class="app-shell hidden">
+ <aside class="sidebar"><a class="brand" href="#"><span class="brandmark">D</span><span>DATAHUB<span class="accent"> GH</span><small>CONTROL CENTER</small></span></a>
+ <div class="side-user"><div class="avatar" id="sideAvatar">D</div><div><b id="sideName">Account</b><small id="sideRole">Member</small></div></div>
+ <div class="side-label">WORKSPACE</div><nav id="sideNav"></nav>
+ <div class="sidebar-bottom"><div class="support-card"><b>Need assistance?</b><small>Contact the DataHub team.</small><a href="mailto:bentilchris54@gmail.com">Get support ↗</a></div><button class="btn ghost full" id="logoutBtn">↪ Sign out</button></div></aside>
+ <section class="workspace"><header class="work-top"><div><span class="eyebrow" id="viewEyebrow">OVERVIEW</span><h2 id="viewTitle">Dashboard</h2></div><div class="top-user"><span id="topEmail"></span><div class="avatar small-avatar" id="topAvatar">D</div></div></header><div id="viewContent" class="view-content"></div></section>
+</div>
+
+<div class="modal-backdrop hidden" id="authModal"><div class="modal"><button class="modal-x" data-close="authModal">×</button><div class="eyebrow">WELCOME TO DATAHUB GH</div><h2 id="authTitle">Create your account</h2><p id="authIntro">Join the global provider network.</p>
+ <form id="authForm"><label>Full name<input id="authName" autocomplete="name" required></label><label>Email address<input id="authEmail" type="email" autocomplete="email" required></label><label>Password<input id="authPassword" type="password" minlength="6" autocomplete="new-password" required></label><label id="roleWrap">I am joining as<select id="authRole"><option value="customer">Customer</option><option value="seller">Seller</option></select></label><button class="btn primary full" id="authSubmit">Create account</button></form><p class="switch-auth" id="authSwitch">Already registered? <button id="switchMode">Log in</button></p><div class="form-message" id="authMessage"></div></div></div>
+<div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script><script src="app.js"></script>
+</body></html>
