@@ -37,3 +37,14 @@
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 @keyframes arrive{from{opacity:0;transform:translateX(24px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.chat-box{height:360px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;background:#10122b;border-radius:14px}
+.bubble{max-width:80%;align-self:flex-start;background:#282d5c;padding:10px 13px;border-radius:14px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+.bubble.mine{align-self:flex-end;background:#ffc53d;color:#171327}
+.bubble small{display:block;font-size:9px;opacity:.65;margin-top:4px}
+.chat-form{display:flex;gap:8px;margin-top:10px}.chat-form input{flex:1;min-width:0;background:#10122b;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:12px 16px}
+/* futuristic: drifting aurora and glass panels */
+.hero{position:relative;isolation:isolate;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-30%;z-index:-1;background:conic-gradient(from 0deg,transparent,#4338a855,transparent,#1fb57440,transparent);filter:blur(60px);animation:aurora 24s linear infinite}
+@keyframes aurora{to{transform:rotate(1turn)}}
+.panel,.listing-card,.metric{background:#191c3dcc;backdrop-filter:blur(12px)}
