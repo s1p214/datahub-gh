@@ -1,0 +1,265 @@
+/* DataHub GH — Firebase Realtime Database app */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const SUPPORT_EMAIL = "bentilchris54@gmail.com";
+  const OWNER = typeof OWNER_UID !== "undefined" ? OWNER_UID : "";
+  const isConfigured = typeof firebaseConfig !== "undefined" && firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE_");
+  let auth, db, currentUser = null, profile = null, authMode = "signup", activeTab = "overview";
+  let allListings = {}, siteCfg = {}, ads = {}, presenceFor = null;
+  let signingUp = false, chatOff = null;
+  const stopChat = () => { if (chatOff) { chatOff(); chatOff = null; } };
+
+  const esc = (v="") => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safeUrl = (v) => { try { const u = new URL(v); return ["http:","https:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
+  const isOwner = () => !!currentUser && currentUser.uid === OWNER;
+  const toast = (msg) => { $("toast").textContent = msg; $("toast").classList.remove("hidden"); setTimeout(()=>$("toast").classList.add("hidden"), 3500); };
+  const dateText = (n) => n ? new Date(n).toLocaleDateString() : "—";
+  const key = (s) => String(s || "").replace(/[.#$/[\]]/g,"").slice(0,70);
+
+  if (!isConfigured) {
+    $("publicListings").innerHTML = `<div class="empty-state">Firebase setup is not complete. Open <b>firebase-config.js</b> and paste your existing Firebase configuration values.</div>`;
+  } else {
+    firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth(); db = firebase.database();
+    auth.onAuthStateChanged(async user => {
+      currentUser = user;
+      if (!user) { stopChat(); profile = null; $("workspaceContent").innerHTML = ""; showPublic(); return; }
+      if (signingUp) return; // the signup form saves the profile first, then loads it
+      try { await loadProfile(user); }
+      catch (e) { console.error(e); toast("Could not load your account: " + e.message); }
+    });
+    loadPublicListings();
+  }
+
+  async function loadProfile(user) {
+    const ref = db.ref("users/" + user.uid);
+    profile = (await ref.once("value")).val();
+    if (!profile) { // login exists but has no profile: create a basic customer one
+      const fresh = {name:"",email:user.email,role:"customer",createdAt:Date.now(),status:"active",plan:"Free trial",vip:false};
+      await ref.set(fresh);
+      profile = fresh;
+    }
+    showApp();
+    if (presenceFor !== user.uid) {
+      presenceFor = user.uid;
+      db.ref(".info/connected").on("value", s => { if (s.val() && auth.currentUser?.uid === user.uid) { const p=db.ref("presence/"+user.uid); p.onDisconnect().set(Date.now()); p.set(true); } });
+    }
+  }
+
+  function showPublic() {
+    $("publicPage").classList.remove("hidden"); $("appPage").classList.add("hidden");
+    $("topActions").classList.remove("hidden");
+  }
+  function showApp() {
+    $("publicPage").classList.add("hidden"); $("appPage").classList.remove("hidden");
+    $("topActions").classList.add("hidden");
+    const name = profile.name || currentUser.email || "Member";
+    $("sideName").textContent = name; $("sideRole").textContent = isOwner() ? "Owner" : profile.role;
+    $("sideAvatar").textContent = name[0].toUpperCase(); $("topAvatar").textContent = name[0].toUpperCase();
+    $("topEmail").textContent = currentUser.email || "";
+    buildNav(); renderTab("overview");
+  }
+  function buildNav() {
+    let items = profile.role === "seller" ? [
+      ["overview","⌂","Seller overview"],["myListings","▤","My websites"],["submit","＋","Submit a website"],["plans","◇","Seller plan"],["contact","✉","Contact support"]
+    ] : [["overview","⌂","Overview"],["directory","⌕","Explore providers"],["saved","☆","Saved providers"],["vip","✦","VIP membership"],["contact","✉","Contact support"]];
+    if (!isOwner()) items.push(["messages","💬","Messages"]);
+    if (isOwner()) items = [["messages","💬","Messages"],["overview","⌂","Overview"],["listings","▤","Provider listings"],["applications","◷","Seller applications"],["members","♙","Members"],["plans","◇","Seller plans"],["requests","✉","Payment requests"],["settings","⚙","Owner settings"]];
+    $("sideNav").innerHTML = items.map(([id,ico,label])=>`<button class="nav-item ${activeTab===id?'active':''}" data-tab="${id}"><span>${ico}</span>${label}</button>`).join("");
+    $("sideNav").querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>renderTab(b.dataset.tab)));
+  }
+
+  async function loadPublicListings() {
+    if (!db) return;
+    $("directory").insertAdjacentHTML("beforebegin", '<div class="ad-slot public-ads"></div>');
+    db.ref("settings").on("value", s => { siteCfg = s.val() || {}; });
+    db.ref("ads").on("value", s => { ads = s.val() || {}; renderAds(); if (profile && ["listings","applications"].includes(activeTab)) renderTab(activeTab); });
+    try {
+      db.ref("sellerListings").on("value", snap => {
+        allListings = snap.val() || {};
+        renderPublicListings();
+        if (currentUser && profile && !["submit","messages","chat"].includes(activeTab)) renderTab(activeTab);
+      });
+    } catch(e) { $("publicListings").innerHTML = `<div class="empty-state">Unable to load listings right now.</div>`; }
+  }
+  function listingCard(id, item, ownerView=false) {
+    const url = safeUrl(item.websiteUrl);
+    const networks = (item.networks || []).join(" · ");
+    return `<article class="listing-card">
+      <div class="listing-card-head"><div class="provider-icon">${esc((item.websiteName||"D").charAt(0).toUpperCase())}</div><span class="status status-${esc(item.status||"approved")}">${esc(item.status||"approved")}</span></div>
+      <h3>${esc(item.websiteName)}</h3><p class="muted">${esc(item.description || "Independent data provider website.")}</p>
+      <div class="network-tags">${networks ? networks.split(" · ").map(n=>`<span>${esc(n)}</span>`).join("") : "<span>Network details not provided</span>"}</div>
+      <div class="listing-meta"><span>Added ${dateText(item.createdAt)}</span>${item.priceInfo?`<b>${esc(item.priceInfo)}</b>`:""}</div>
+      <div class="card-actions">${url?`<a class="btn btn-primary full" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Visit website ↗</a>`:"<span class='muted'>Website link unavailable</span>"}
+      ${currentUser&&item.uid&&item.uid!==currentUser.uid?`<button class="btn btn-outline full" data-chat="${esc(item.uid)}" data-name="${esc(item.sellerName||item.websiteName)}">💬 Chat privately</button>`:""}
+      ${ownerView?`<button class="btn btn-outline full" data-delete-listing="${esc(id)}">Remove listing</button>`:""}</div>
+    </article>`;
+  }
+  function renderAds() {
+    const live = Object.entries(ads).filter(([id,a]) => a.until > Date.now() && allListings[id]?.status === "approved");
+    const html = live.map(([id]) => { const x=allListings[id]; return `<a class="ad" href="${esc(safeUrl(x.websiteUrl))}" target="_blank" rel="noopener sponsored"><small>Sponsored</small><b>${esc(x.websiteName)}</b><span>${esc(x.description)}</span></a>`; }).join("");
+    document.querySelectorAll(".ad-slot").forEach(e => e.innerHTML = html);
+  }
+  function renderPublicListings() {
+    renderAds();
+    const q = ($("publicSearch")?.value || "").toLowerCase();
+    const network = $("publicNetwork")?.value || "";
+    const rows = Object.entries(allListings).filter(([id,x]) => x.status === "approved" && (!q || `${x.websiteName} ${x.description} ${(x.networks||[]).join(" ")}`.toLowerCase().includes(q)) && (!network || (x.networks||[]).includes(network)));
+    $("publicListings").innerHTML = rows.length ? rows.map(([id,x])=>listingCard(id,x)).join("") : `<div class="empty-state">No approved providers match your search yet. Please check again soon.</div>`;
+  }
+  $("publicSearch").addEventListener("input", renderPublicListings);
+  $("publicNetwork").addEventListener("change", renderPublicListings);
+
+  function renderTab(tab) {
+    stopChat(); activeTab = tab; buildNav();
+    const titles = {messages:"Messages",overview:"Overview",directory:"Explore providers",saved:"Saved providers",vip:"VIP membership",contact:"Contact support",myListings:"My websites",submit:"Submit a website",plans:"Plans & payments",listings:"Provider listings",applications:"Seller applications",members:"Members",requests:"Payment requests",settings:"Owner settings"};
+    $("pageTitle").textContent = titles[tab] || "Workspace";
+    $("roleEyebrow").textContent = isOwner() ? "OWNER CONTROL CENTER" : `${profile.role.toUpperCase()} WORKSPACE`;
+    const views = {messages, overview, directory, saved, vip, contact, myListings, submit, plans, listings, applications, members, requests, settings};
+    (views[tab] || overview)();
+    if (!isOwner() && profile.role==="customer" && ["overview","directory"].includes(tab)) { $("workspaceContent").insertAdjacentHTML("afterbegin",'<div class="ad-slot"></div>'); renderAds(); }
+  }
+  function setContent(html) { $("workspaceContent").innerHTML = html; }
+
+  function overview() {
+    const approved = Object.values(allListings).filter(x=>x.status==="approved").length;
+    const mine = Object.values(allListings).filter(x=>x.uid===currentUser.uid).length;
+    if (isOwner()) setContent(`<div class="welcome-panel"><div><div class="eyebrow">ADMINISTRATOR</div><h2>Welcome to your control center.</h2><p>Review providers, manage seller plans and verify manual membership payments.</p></div><span class="welcome-icon">✦</span></div><div class="metric-grid"><div class="metric"><span>Approved providers</span><b>${approved}</b></div><div class="metric"><span>All submissions</span><b>${Object.keys(allListings).length}</b></div><div class="metric"><span>Owner account</span><b>Active</b></div></div><div class="panel"><h3>Quick actions</h3><div class="quick-actions"><button class="btn btn-primary" data-goto="applications">Review seller applications</button><button class="btn btn-outline" data-goto="requests">Review payment requests</button><button class="btn btn-outline" data-goto="listings">Manage directory</button></div></div>`);
+    else if (profile.role==="seller") setContent(`<div class="welcome-panel"><div><div class="eyebrow">SELLER WORKSPACE</div><h2>Grow your audience with DataHub GH.</h2><p>Submit your website for review. Once approved, customers can discover it and visit your website directly.</p><button class="btn btn-primary" data-goto="submit">Submit a website</button></div><span class="welcome-icon">↗</span></div><div class="metric-grid"><div class="metric"><span>Your submissions</span><b>${mine}</b></div><div class="metric"><span>Public providers</span><b>${approved}</b></div><div class="metric"><span>Current plan</span><b>${esc(profile.plan||"Free trial")}</b></div></div><div class="notice">DataHub GH is a directory. Customers complete data purchases on your website, not through DataHub GH.</div>`);
+    else setContent(`<div class="welcome-panel"><div><div class="eyebrow">CUSTOMER WORKSPACE</div><h2>Discover data providers in one place.</h2><p>Explore approved websites, compare their network information and visit a provider directly.</p><button class="btn btn-primary" data-goto="directory">Explore providers</button></div><span class="welcome-icon">⌕</span></div><div class="metric-grid"><div class="metric"><span>Approved providers</span><b>${approved}</b></div><div class="metric"><span>Your account</span><b>Active</b></div><div class="metric"><span>Membership</span><b>${esc(profile.vip?"VIP":"Standard")}</b></div></div><div class="panel"><h3>Have your own data website?</h3><p>Switch to a seller account and submit it for approval.</p><button class="btn btn-primary" id="becomeSeller">Become a seller</button></div><div class="notice">DataHub GH does not process payments for data bundles. Check the provider's terms and details before paying them.</div>`);
+    bindGoto();
+    const b = $("becomeSeller");
+    if (b) b.onclick = async () => {
+      if (!confirm("Switch this account to a seller account?")) return;
+      try { await db.ref("users/"+currentUser.uid+"/role").set("seller"); profile.role="seller"; showApp(); toast("You are now a seller. Submit your website."); }
+      catch (e) { toast(e.message); }
+    };
+  }
+  function messages(){ openChat(); }
+  function openChat(other, otherName){
+    stopChat(); activeTab="messages"; buildNav(); $("pageTitle").textContent="Messages";
+    const me=currentUser.uid, cid=other&&[me,other].sort().join("_"), offs=[];
+    chatOff=()=>offs.forEach(f=>f());
+    const watch=(ref,fn)=>{const h=ref.on("value",x=>fn(x.val()),e=>toast(e.message));offs.push(()=>ref.off("value",h));};
+    setContent(`<div class="wa ${other?"open":""}"><aside><input id="chatSearch" placeholder="Search chats">${isOwner()?"":`<button class="btn btn-primary full" data-chat="${esc(OWNER)}" data-name="DataHub Admin">Chat with admin</button>`}<div id="inbox"></div></aside><section>${other?`<header><button class="text-button" data-goto="messages">←</button><div class="avatar">${esc(otherName[0]||"?")}</div><div><b>${esc(otherName)}</b><small id="seen"></small></div></header><div class="chat-box" id="chatBox"></div><div class="emoji">${["👍","😊","🙏","🔥","✅","📶"].map(x=>`<button type="button">${x}</button>`).join("")}</div><form class="chat-form" id="chatForm"><input id="chatText" maxlength="1000" placeholder="Message" autocomplete="off" required><button class="btn btn-primary">➤</button></form>`:"<p class='wa-empty'>Choose a chat to start messaging.</p>"}</section></div>`);
+    let rows=[];
+    const list=()=>{const q=$("chatSearch").value.toLowerCase();$("inbox").innerHTML=rows.map(([uid,c])=>({uid,c,n:uid===OWNER?"DataHub Admin":(c.name||"Member")})).filter(r=>r.n.toLowerCase().includes(q)).map(({uid,c,n})=>`<button class="wa-row ${uid===other?"active":""}" data-chat="${esc(uid)}" data-name="${esc(n)}"><span class="avatar">${esc(n[0])}</span><span><b>${esc(n)}</b><small>${esc(c.last)}</small></span>${c.unread&&uid!==other?"<i></i>":""}</button>`).join("");};
+    $("chatSearch").oninput=list;
+    watch(db.ref("inbox/"+me),v=>{rows=Object.entries(v||{}).sort((a,b)=>b[1].at-a[1].at);list();if(other&&v?.[other]?.unread)db.ref(`inbox/${me}/${other}/unread`).set(false);});
+    if(!other)return;
+    let msgs={}, theirs={}, online;
+    const status=()=>{$("seen").textContent=theirs.typing?"typing…":online===true?"online":online?"last seen "+new Date(online).toLocaleString():"";};
+    const draw=()=>{let day="";const box=$("chatBox");
+      box.innerHTML=Object.entries(msgs).map(([id,m])=>{const d=new Date(m.at).toDateString(),head=d!==day?`<div class="day">${day=d}</div>`:"",mine=m.from===me;
+        return head+`<div class="bubble ${mine?"mine":""}">${esc(m.text)}<small>${new Date(m.at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})} ${mine?`<span class="${theirs.read>=m.at?"read":""}">${theirs.read>=m.at?"✓✓":"✓"}</span>${m.deleted?"":` <button data-del="${esc(id)}">Delete</button>`}`:""}</small></div>`;}).join("")||"<p class='muted'>Say hello. Never share passwords or MoMo PINs.</p>";
+      box.scrollTop=box.scrollHeight;};
+    watch(db.ref("chats/"+cid).limitToLast(100),v=>{msgs=v||{};draw();const last=Object.values(msgs).pop();if(last&&last.from!==me)db.ref(`meta/${cid}/${me}/read`).set(last.at);});
+    watch(db.ref(`meta/${cid}/${other}`),v=>{theirs=v||{};status();draw();});
+    watch(db.ref("presence/"+other),v=>{online=v;status();});
+    const typing=db.ref(`meta/${cid}/${me}/typing`); let timer;
+    offs.push(()=>{clearTimeout(timer);typing.set(false);});
+    $("chatText").oninput=()=>{typing.set(true);clearTimeout(timer);timer=setTimeout(()=>typing.set(false),2000);};
+    document.querySelector(".emoji").onclick=e=>{if(e.target.tagName==="BUTTON")$("chatText").value+=e.target.textContent;};
+    $("chatBox").onclick=async e=>{const id=e.target.dataset.del;if(!id||!confirm("Delete this message for both of you?"))return;const m=msgs[id];try{await db.ref(`chats/${cid}/${id}`).set({from:me,text:"🚫 Message deleted",at:m.at,deleted:true});for(const p of [`inbox/${me}/${other}`,`inbox/${other}/${me}`])if(rows.find(r=>r[0]===other)?.[1].at===m.at)await db.ref(p+"/last").set("🚫 Message deleted");}catch(err){toast(err.message);}};
+    $("chatForm").onsubmit=async e=>{
+      e.preventDefault(); const text=$("chatText").value.trim(); if(!text)return;
+      const at=Date.now(), id=db.ref("chats/"+cid).push().key, last=text.slice(0,80);
+      $("chatText").value=""; typing.set(false);
+      try{await db.ref().update({[`chats/${cid}/${id}`]:{from:me,text,at},[`inbox/${me}/${other}`]:{name:otherName,last,at},[`inbox/${other}/${me}`]:{name:profile.name||"Member",last,at,unread:true}});}
+      catch(err){$("chatText").value=text;toast(err.message);}
+    };
+  }
+  function directory() {
+    const rows = Object.entries(allListings).filter(([id,x])=>x.status==="approved");
+    setContent(`<div class="panel"><div class="panel-heading"><div><h3>Approved providers</h3><p>Visit providers directly to learn about their offers.</p></div></div><div class="listing-grid">${rows.length?rows.map(([id,x])=>listingCard(id,x)).join(""):"<div class='empty-state'>No providers have been approved yet.</div>"}</div></div>`);
+  }
+  function saved(){setContent(`<div class="empty-state">Saved providers will be available in a later update. You can browse all approved providers in Explore providers.</div>`);}
+  function myListings(){
+    const rows=Object.entries(allListings).filter(([id,x])=>x.uid===currentUser.uid);
+    setContent(`<div class="panel-heading"><div><h3>Your submitted websites</h3><p>Track the review status of your submissions.</p></div><button class="btn btn-primary" data-goto="submit">＋ Submit website</button></div><div class="listing-grid">${rows.length?rows.map(([id,x])=>listingCard(id,x)).join(""):"<div class='empty-state'>You have not submitted a website yet.</div>"}</div>`);bindGoto();
+  }
+  function submit(){
+    setContent(`<div class="form-panel"><div class="eyebrow">SELLER APPLICATION</div><h2>Submit your data-selling website</h2><p>Your listing will be reviewed by the DataHub GH owner before it appears publicly.</p><form id="listingForm" class="stack-form">
+      <label>Website or business name<input name="websiteName" required maxlength="70" placeholder="e.g. Example Data Store"></label>
+      <label>Website URL<input name="websiteUrl" type="url" required placeholder="https://example.com"></label>
+      <label>Short description<textarea name="description" required maxlength="500" rows="4" placeholder="Describe your website and what customers can find there."></textarea></label>
+      <label>Networks supported<select name="networks" multiple size="4"><option>MTN</option><option>Telecel</option><option>AT</option><option>Multiple</option></select><small>On a phone, tap to select. You can select more than one on a computer using Ctrl/Command.</small></label>
+      <label>Price information (optional)<input name="priceInfo" maxlength="100" placeholder="e.g. See current bundles on our website"></label>
+      <button class="btn btn-primary">Send for approval</button><p class="form-message" id="listingMessage"></p>
+    </form></div>`);
+    $("listingForm").addEventListener("submit", async e=>{
+      e.preventDefault(); const f=new FormData(e.target), url=safeUrl(f.get("websiteUrl"));
+      if(!url){$("listingMessage").textContent="Please enter a valid http or https website address.";return;}
+      const id=db.ref("sellerListings").push().key;
+      const networks=[...e.target.networks.selectedOptions].map(o=>o.value);
+      const item={uid:currentUser.uid,sellerName:profile.name||"",sellerEmail:currentUser.email,websiteName:String(f.get("websiteName")).trim(),websiteUrl:url,description:String(f.get("description")).trim(),networks,priceInfo:String(f.get("priceInfo")||"").trim(),status:"pending",createdAt:Date.now()};
+      try{await db.ref("sellerListings/"+id).set(item);$("listingMessage").textContent="Submitted. Your website will appear after owner approval.";e.target.reset();toast("Website submitted for review.");}
+      catch(err){$("listingMessage").textContent="Could not submit: "+err.message;}
+    });
+  }
+  function plans(){
+    if(isOwner()) return members();
+    db.ref("users/"+currentUser.uid).once("value").then(x=>{const u=x.val();if(u&&(u.plan!==profile.plan||u.price!==profile.price)){profile=u;if(activeTab==="plans")plans();}});
+    const plan=profile.plan||"Free trial";
+    setContent(`<div class="welcome-panel"><div><div class="eyebrow">SELLER MEMBERSHIP</div><h2>Your current plan: ${esc(plan)}</h2><p>Seller subscription fees are arranged directly with the DataHub GH administrator. Listings remain subject to approval.</p></div><span class="welcome-icon">◇</span></div><div class="panel"><h3>Request a seller plan or renewal</h3><p>Paid plan: GH₵${esc(profile.price??siteCfg.planPrice??"ask admin")}. Sponsored ad (30 days): GH₵${esc(siteCfg.adPrice??"ask admin")}.</p><p>Send an email to the administrator. You will receive payment instructions privately. Your plan is updated only after the administrator confirms receipt.</p><a class="btn btn-primary" href="mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("DataHub GH seller plan request")}&body=${encodeURIComponent("Hello DataHub GH Admin,\n\nI would like to request or renew my seller plan.\nMy account email: "+currentUser.email+"\nMy current plan: "+plan+"\n\nThank you.")}">Email to request plan</a><p class="muted small">Manual MoMo verification. No online payment is collected by this website.</p></div>`);
+  }
+  function vip(){
+    setContent(`<div class="welcome-panel"><div><div class="eyebrow">VIP MEMBERSHIP</div><h2>Explore VIP membership.</h2><p>Ask the administrator about current VIP benefits and availability.</p></div><span class="welcome-icon">✦</span></div><div class="panel"><h3>Request VIP access</h3><p>Send your account email to the administrator. Payment instructions are provided privately, and VIP is activated after manual confirmation.</p><a class="btn btn-primary" href="mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("DataHub GH VIP membership request")}&body=${encodeURIComponent("Hello DataHub GH Admin,\n\nI would like information about VIP membership.\nMy account email: "+currentUser.email)}">Email VIP request</a></div>`);
+  }
+  function contact(){
+    setContent(`<div class="form-panel"><div class="eyebrow">SUPPORT</div><h2>Contact DataHub GH</h2><p>For seller plans, VIP, advertising, account help or general questions, contact the administrator.</p><a class="btn btn-primary" href="mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("DataHub GH support request")}&body=${encodeURIComponent("Hello DataHub GH Admin,\n\nMy account email: "+currentUser.email+"\n\nMy message:\n")}">Email support</a><p class="muted small">Support email: ${SUPPORT_EMAIL}</p></div>`);
+  }
+  async function listings(){
+    const rows=Object.entries(allListings);
+    setContent(`<div class="panel-heading"><div><h3>Provider directory management</h3><p>Approve, review or remove submitted listings.</p></div></div><div class="admin-list">${rows.length?rows.map(([id,x])=>`<div class="admin-row"><div><b>${esc(x.websiteName)}</b><p>${esc(x.sellerEmail||"")} · ${esc((x.networks||[]).join(", "))}</p><a href="${esc(safeUrl(x.websiteUrl))}" target="_blank" rel="noopener">${esc(x.websiteUrl)}</a><span class="status status-${esc(x.status)}">${esc(x.status)}</span></div><div class="row-actions">${x.status!=="approved"?`<button class="btn btn-primary" data-approve="${esc(id)}">Approve</button>`:""}${x.status==="approved"?`<button class="btn btn-outline" data-ad="${esc(id)}">${ads[id]?.until>Date.now()?"Stop ad":"Run paid ad (30 days)"}</button>`:""}<button class="btn btn-outline" data-remove="${esc(id)}">Remove</button></div></div>`).join(""):"<div class='empty-state'>No provider submissions yet.</div>"}</div>`);
+    $("workspaceContent").querySelectorAll("[data-ad]").forEach(b=>b.onclick=async()=>{const id=b.dataset.ad,on=ads[id]?.until>Date.now();if(!on&&!confirm("Have you received the ad payment?"))return;try{await db.ref("ads/"+id).set(on?null:{until:Date.now()+30*864e5});}catch(e){toast(e.message);}});
+    $("workspaceContent").querySelectorAll("[data-approve]").forEach(b=>b.onclick=async()=>{try{await db.ref("sellerListings/"+b.dataset.approve+"/status").set("approved");toast("Listing approved and now public.");}catch(e){toast(e.message);}});
+    $("workspaceContent").querySelectorAll("[data-remove]").forEach(b=>b.onclick=async()=>{if(confirm("Remove this listing?"))try{await db.ref("sellerListings/"+b.dataset.remove).remove();toast("Listing removed.");}catch(e){toast(e.message);}});
+  }
+  async function applications(){ listings(); $("pageTitle").textContent="Seller applications"; }
+  async function members(){
+    try{const rows=(await db.ref("users").once("value")).val()||{};
+      setContent(`<div class="panel"><h3>Prices (GH₵)</h3><div class="row-actions">Paid plan <input class="price" id="planPrice" type="number" min="0" value="${esc(siteCfg.planPrice??"")}"> Ad, 30 days <input class="price" id="adPrice" type="number" min="0" value="${esc(siteCfg.adPrice??"")}"><button class="btn btn-primary" id="savePrices">Save prices</button></div></div><div class="panel"><h3>Members and seller plans</h3><div class="admin-list">${Object.entries(rows).map(([uid,u])=>`<div class="admin-row"><div><b>${esc(u.name||"Member")}</b><p>${esc(u.email)} · ${esc(u.role)} · ${esc(u.plan||"Free trial")}</p></div>${u.role==="seller"?`<div class="row-actions"><input class="price" type="number" min="0" placeholder="Own price" value="${esc(u.price??"")}" data-price="${esc(uid)}"><button class="btn btn-outline" data-plan="Free trial" data-uid="${esc(uid)}">Put on free</button><button class="btn btn-primary" data-plan="Paid plan" data-uid="${esc(uid)}">Put on paid</button></div>`:""}</div>`).join("")}</div></div>`);
+      const run=async(p,msg)=>{try{await p;toast(msg);}catch(e){toast(e.message);}};
+      const num=v=>v===""?null:Number(v);
+      $("savePrices").onclick=()=>run(db.ref("settings").update({planPrice:num($("planPrice").value),adPrice:num($("adPrice").value)}),"Prices saved.");
+      document.querySelectorAll("[data-price]").forEach(i=>i.onchange=()=>run(db.ref(`users/${i.dataset.price}/price`).set(num(i.value)),"Seller price saved."));
+      document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{await run(db.ref(`users/${b.dataset.uid}/plan`).set(b.dataset.plan),"Plan updated.");members();});
+    }catch(e){setContent(`<div class="empty-state">Could not load members: ${esc(e.message)}</div>`);}
+  }
+  async function requests(){
+    try{const s=await db.ref("paymentRequests").once("value"), rows=s.val()||{};setContent(`<div class="panel"><h3>Manual payment requests</h3><p>Confirm payment in your own MoMo account before approving. Do not approve based only on a screenshot.</p><div class="admin-list">${Object.entries(rows).map(([id,r])=>`<div class="admin-row"><div><b>${esc(r.type||"Membership request")}</b><p>${esc(r.email||"")} · ${esc(r.note||"")} · ${dateText(r.createdAt)}</p><span class="status status-${esc(r.status)}">${esc(r.status)}</span></div><div class="row-actions">${r.status!=="approved"?`<button class="btn btn-primary" data-pay-approve="${esc(id)}">Confirm & approve</button>`:""}<button class="btn btn-outline" data-pay-reject="${esc(id)}">Reject</button></div></div>`).join("")||"<div class='empty-state'>No payment requests.</div>"}</div></div>`);
+      $("workspaceContent").querySelectorAll("[data-pay-approve]").forEach(b=>b.onclick=async()=>{const r=rows[b.dataset.payApprove];if(!confirm("Have you independently confirmed the money arrived in your MoMo account?"))return;try{await db.ref("paymentRequests/"+b.dataset.payApprove+"/status").set("approved");if(r.uid && r.type==="VIP")await db.ref("users/"+r.uid+"/vip").set(true);if(r.uid && r.type==="Seller plan")await db.ref("users/"+r.uid+"/plan").set(r.plan||"Active seller plan");toast("Request approved.");}catch(e){toast(e.message);}});
+      $("workspaceContent").querySelectorAll("[data-pay-reject]").forEach(b=>b.onclick=async()=>{try{await db.ref("paymentRequests/"+b.dataset.payReject+"/status").set("rejected");toast("Request rejected.");}catch(e){toast(e.message);}});
+    }catch(e){setContent(`<div class="empty-state">Could not load requests: ${esc(e.message)}</div>`);}
+  }
+  function settings(){setContent(`<div class="panel"><h3>Owner settings</h3><p>Owner email: ${esc(currentUser.email)}</p><p>Owner access is restricted by your Firebase UID in the Realtime Database rules.</p><p>Support contact: ${SUPPORT_EMAIL}</p></div>`);}
+
+  function bindGoto(){ $("workspaceContent").querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>renderTab(b.dataset.goto))); }
+
+  // Seller plan / VIP request record. User emails admin first; admin can also create a request record manually later.
+  function showAuth(mode){authMode=mode;$("authModal").classList.remove("hidden");$("authTitle").textContent=mode==="signup"?"Create your account":"Welcome back";$("authSubtitle").textContent=mode==="signup"?"Choose how you want to use the directory.":"Log in to your DataHub GH account.";$("nameLabel").classList.toggle("hidden",mode!=="signup");$("roleLabel").classList.toggle("hidden",mode!=="signup");$("authSubmit").textContent=mode==="signup"?"Create account":"Log in";$("switchText").textContent=mode==="signup"?"Already have an account?":"New to DataHub GH?";$("authSwitch").textContent=mode==="signup"?"Log in":"Create account";$("authMessage").textContent="";}
+  $("loginOpen").onclick=()=>showAuth("login");$("signupOpen").onclick=()=>showAuth("signup");$("heroSeller").onclick=()=>{showAuth("signup");$("authRole").value="seller";};
+  $("authClose").onclick=()=>$("authModal").classList.add("hidden");
+  $("authModal").onclick=e=>{if(e.target===$("authModal"))$("authModal").classList.add("hidden");};
+  $("authSwitch").onclick=()=>showAuth(authMode==="signup"?"login":"signup");
+  $("authForm").onsubmit=async e=>{
+    e.preventDefault(); if(!auth){$("authMessage").textContent="Firebase is not configured. Update firebase-config.js first.";return;}
+    const email=$("authEmail").value.trim(), password=$("authPassword").value, name=$("authName").value.trim(), role=$("authRole").value;
+    $("authSubmit").disabled=true;
+    try{
+      if(authMode==="signup"){
+        signingUp=true;
+        const cred=await auth.createUserWithEmailAndPassword(email,password);
+        await db.ref("users/"+cred.user.uid).set({name,email,role,createdAt:Date.now(),status:"active",plan:"Free trial",vip:false});
+        await loadProfile(cred.user);
+      }else await auth.signInWithEmailAndPassword(email,password);
+      $("authModal").classList.add("hidden");
+    }catch(err){$("authMessage").textContent=err.message;}
+    finally{signingUp=false;$("authSubmit").disabled=false;}
+  };
+  document.addEventListener("keydown",e=>{if(e.key==="/"&&!currentUser&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();$("publicSearch").focus();}});
+  $("logoutBtn").onclick=async()=>{try{await db.ref("presence/"+currentUser.uid).set(Date.now());}catch(e){}presenceFor=null;db.ref(".info/connected").off();auth.signOut();};
+  $("workspaceContent").addEventListener("click",e=>{const c=e.target.closest("[data-chat]");if(c)return openChat(c.dataset.chat,c.dataset.name);const b=e.target.closest("[data-goto]");if(b)renderTab(b.dataset.goto);});
+  $("brandHome").onclick=e=>{if(currentUser){e.preventDefault();renderTab("overview");}};
+})();
