@@ -157,32 +157,7 @@
   }
   async function requests(){
     try{const s=await db.ref("paymentRequests").once("value"), rows=s.val()||{};setContent(`<div class="panel"><h3>Manual payment requests</h3><p>Confirm payment in your own MoMo account before approving. Do not approve based only on a screenshot.</p><div class="admin-list">${Object.entries(rows).map(([id,r])=>`<div class="admin-row"><div><b>${esc(r.type||"Membership request")}</b><p>${esc(r.email||"")} · ${esc(r.note||"")} · ${dateText(r.createdAt)}</p><span class="status status-${esc(r.status)}">${esc(r.status)}</span></div><div class="row-actions">${r.status!=="approved"?`<button class="btn btn-primary" data-pay-approve="${esc(id)}">Confirm & approve</button>`:""}<button class="btn btn-outline" data-pay-reject="${esc(id)}">Reject</button></div></div>`).join("")||"<div class='empty-state'>No payment requests.</div>"}</div></div>`);
-      $("workspaceContent").querySelectorAll("[data-pay-approve]").forEach(b=>b.onclick=async()=>{const r=rows[b.dataset.payApprove];if(!confirm("Have you independently confirmed the money arrived in your MoMo account?"))return;try{await db.ref("paymentRequests/"+b.dataset.payApprove+"/status").set("approved");if(r.uid && r.type==="VIP")await db.ref("users/"+r.uid+"/vip").set(true);if(r.uid && r.type==="Seller plan")await db.ref("users/"+r.uid+"/plan").set(r.plan||"Active seller plan");toast("Request approved.");}catch(e){toast(e.message);}});
-      $("workspaceContent").querySelectorAll("[data-pay-reject]").forEach(b=>b.onclick=async()=>{try{await db.ref("paymentRequests/"+b.dataset.payReject+"/status").set("rejected");toast("Request rejected.");}catch(e){toast(e.message);}});
-    }catch(e){setContent(`<div class="empty-state">Could not load requests: ${esc(e.message)}</div>`);}
-  }
-  function settings(){setContent(`<div class="panel"><h3>Owner settings</h3><p>Owner email: ${esc(currentUser.email)}</p><p>Owner access is restricted by your Firebase UID in the Realtime Database rules.</p><p>Support contact: ${SUPPORT_EMAIL}</p></div>`);}
-
-  function bindGoto(){ $("workspaceContent").querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>renderTab(b.dataset.goto))); }
-
-  // Seller plan / VIP request record. User emails admin first; admin can also create a request record manually later.
-  function showAuth(mode){authMode=mode;$("authModal").classList.remove("hidden");$("authTitle").textContent=mode==="signup"?"Create your account":"Welcome back";$("authSubtitle").textContent=mode==="signup"?"Choose how you want to use the directory.":"Log in to your DataHub GH account.";$("nameLabel").classList.toggle("hidden",mode!=="signup");$("roleLabel").classList.toggle("hidden",mode!=="signup");$("authSubmit").textContent=mode==="signup"?"Create account":"Log in";$("switchText").textContent=mode==="signup"?"Already have an account?":"New to DataHub GH?";$("authSwitch").textContent=mode==="signup"?"Log in":"Create account";$("authMessage").textContent="";}
-  $("loginOpen").onclick=()=>showAuth("login");$("signupOpen").onclick=()=>showAuth("signup");$("heroSeller").onclick=()=>{showAuth("signup");$("authRole").value="seller";};
-  $("authClose").onclick=()=>$("authModal").classList.add("hidden");
-  $("authModal").onclick=e=>{if(e.target===$("authModal"))$("authModal").classList.add("hidden");};
-  $("authSwitch").onclick=()=>showAuth(authMode==="signup"?"login":"signup");
-  $("authForm").onsubmit=async e=>{
-    e.preventDefault(); if(!auth){$("authMessage").textContent="Firebase is not configured. Update firebase-config.js first.";return;}
-    const email=$("authEmail").value.trim(), password=$("authPassword").value, name=$("authName").value.trim(), role=$("authRole").value;
-    $("authSubmit").disabled=true;
-    try{
-      if(authMode==="signup"){
-        const cred=await auth.createUserWithEmailAndPassword(email,password);
-        await db.ref("users/"+cred.user.uid).set({name,email,role,createdAt:Date.now(),status:"active",plan:"Free trial",vip:false});
-      }else await auth.signInWithEmailAndPassword(email,password);
-      $("authModal").classList.add("hidden");
-    }catch(err){$("authMessage").textContent=err.message;}
-    finally{$("authSubmit").disabled=false;}
+      $("workspaceContent").querySelectorAll("[data-pay-approve]").forEach(b=>b.onclick=async()=>{const r=rows[b.dataset.payApprove];if(!confirm("Have you independently confirmed the money arrived in your MoMo account?"))return;try{await db.ref("paymentRequests/"+b.dataset.payApprove+"/status").set("approved");if(r.uid && r.type==="VIP")await db.ref("users/"+r.uid+"/vip").set(true);if(r.uid && r.type==="Seller plan")await db.ref("users/"+r.uid+"/plan").set(r.plan||"Active seller plan");toast("Re
   };
   $("logoutBtn").onclick=()=>auth.signOut();
   $("workspaceContent").addEventListener("click",e=>{const b=e.target.closest("[data-goto]");if(b)renderTab(b.dataset.goto);});
