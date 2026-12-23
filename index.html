@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="google-site-verification" content="thwuLOKGo7ve6vIHnNjg53PzsqHfvgseK7f3u9uX7i4" />
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#060a09">
+  <title>DataHub GH — Discover trusted data providers</title>
+  <meta name="description" content="Discover and compare independent mobile data providers in one place.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" id="brandHome"><span class="brand-mark">D</span><span>DataHub <b>GH</b></span></a>
+    <nav class="public-nav">
+      <a href="#directory">Explore providers</a><a href="#how">How it works</a>
+    </nav>
+    <div class="top-actions" id="topActions">
+      <button class="btn btn-quiet" id="loginOpen">Log in</button>
+      <button class="btn btn-primary" id="signupOpen">Join DataHub</button>
+    </div>
+  </header>
+
+  <main id="publicPage">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> GHANA'S DATA PROVIDER DIRECTORY</div>
+        <h1>Need data?<br><span>Find your seller.</span></h1>
+        <p>Browse independent data-selling websites in one place and buy directly from the seller you choose.</p>
+        <div class="hero-actions"><button class="btn btn-primary btn-large" data-join="signupOpen">Create free account</button><button class="btn btn-outline btn-large" data-join="loginOpen">Log in</button></div>
+        <div class="hero-note">DataHub GH is a directory. Purchases happen directly with each listed provider.</div>
+      </div>
+      <div class="hero-card sell-card">
+        <div class="sell-icon">🚀</div>
+        <h2>Do you sell data?</h2>
+        <p>Put your website in front of people looking for bundles.</p>
+        <ol><li>Create your account</li><li>Submit your website</li><li>Go live after approval</li></ol>
+        <button class="btn btn-primary btn-large full" id="heroSeller">Get started</button>
+        <small>One account lets you buy and sell.</small>
+      </div>
+    </section>
+
+    <section class="stats-row">
+      <div><b>One directory</b><span>Many independent providers</span></div>
+      <div><b>Compare clearly</b><span>Networks, descriptions and links</span></div>
+      <div><b>Buy directly</b><span>Transactions happen on seller websites</span></div>
+    </section>
+
+    <section class="section" id="directory"><div class="panel"><h2>Sign in to see seller websites</h2><p>Create a free account to browse providers.</p><button class="btn btn-primary" data-join="signupOpen">Create account</button></div>
+      <div class="hidden"><input id="publicSearch"><select id="publicNetwork"><option value="">All networks</option></select><div id="publicListings"></div></div>
+    </section>
+
+    <section class="section how-section" id="how">
+      <div class="eyebrow">SIMPLE BY DESIGN</div><h2>How DataHub GH works</h2>
+      <div class="how-grid">
+        <article><span>01</span><h3>Discover</h3><p>Search approved provider websites and compare their listed information.</p></article>
+        <article><span>02</span><h3>Choose</h3><p>Review the networks and details provided by each independent seller.</p></article>
+        <article><span>03</span><h3>Visit directly</h3><p>Open the seller's website and complete any purchase with that seller.</p></article>
+      </div>
+      <div class="notice">DataHub GH does not sell mobile data, collect customer data payments, or guarantee third-party seller transactions. Always check a provider's details before paying them.</div>
+    </section>
+    <footer><a class="brand" href="#"><span class="brand-mark">D</span><span>DataHub <b>GH</b></span></a><span>Discover providers. Choose with confidence.</span><a href="mailto:bentilchris54@gmail.com">Contact support</a></footer>
+  </main>
+
+  <main id="appPage" class="app-shell hidden">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">D</span><span>DataHub <b>GH</b></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <nav id="sideNav"></nav>
+      <div class="side-bottom"><div class="user-mini"><div class="avatar" id="sideAvatar">D</div><div><b id="sideName">Account</b><small id="sideRole">Member</small></div></div><button class="btn btn-quiet full" id="logoutBtn">↪ Sign out</button></div>
+    </aside>
+    <section class="workspace">
+      <header class="workspace-top"><div><div class="eyebrow" id="roleEyebrow">YOUR WORKSPACE</div><h1 id="pageTitle">Overview</h1></div><div class="top-user"><span id="topEmail"></span><div class="avatar" id="topAvatar">D</div></div></header>
+      <div id="workspaceContent"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal">
+      <button class="modal-close" id="authClose">×</button>
+      <div class="eyebrow">WELCOME TO DATAHUB GH</div><h2 id="authTitle">Create your account</h2><p id="authSubtitle">Choose how you want to use the directory.</p>
+      <form id="authForm">
+        <label id="nameLabel">Full name<input id="authName" autocomplete="name" placeholder="Your name"></label>
+        <label>Email address<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label>Password<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></label>
+        <button type="button" class="text-button" id="togglePassword">Show password</button>
+        <label id="roleLabel">I am joining as<select id="authRole"><option value="customer">Customer — discover providers</option><option value="seller">Seller — list my website</option></select></label>
+        <button class="btn btn-primary full" id="authSubmit" type="submit">Create account</button>
+      </form>
+      <button type="button" class="btn btn-outline full" id="googleSignIn">Continue with Google</button>
+      <div class="auth-switch"><span id="switchText">Already have an account?</span> <button id="authSwitch" class="text-button">Log in</button></div>
+      <p class="form-message" id="authMessage"></p>
+    </div>
+  </div>
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+  <script src="notify.js"></script>
+  <script>
+    const passwordInput = document.getElementById('authPassword');
+    const toggleButton = document.getElementById('togglePassword');
+    toggleButton.addEventListener('click', () => {
+      const hidden = passwordInput.type === 'password';
+      passwordInput.type = hidden ? 'text' : 'password';
+      toggleButton.textContent = hidden ? 'Hide password' : 'Show password';
+    });
+
+    document.getElementById('googleSignIn').addEventListener('click', async () => {
+      const message = document.getElementById('authMessage');
+      message.textContent = '';
+      try {
+        await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        document.getElementById('authModal').classList.add('hidden');
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+</html>
